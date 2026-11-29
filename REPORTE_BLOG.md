@@ -622,56 +622,219 @@ Las pequeñas oscilaciones locales observadas entre $h = 15{,}00$ €/h ($67{,}4
 
 # SECCIÓN DE USO DE INTELIGENCIA ARTIFICIAL
 
-* **Primer Prompt**:  
-  *“Necesito tomar la api de geoapify y realizar requests automáticas para obtener los datos de la matriz”*  
-  *Impacto*: Permitió estructurar un esquema de datos modular que separó las métricas numéricas de costo y tiempo de la geometría y los segmentos `toll=True`, simplificando la lectura en matrices de adyacencia (47x47) sin depender de APIs de pago.
-* **Segundo Prompt**:  
-  *“Ayúdame a realizar la documentación de los GIF y la comparación de los algoritmos de optimización.”*  
-  *Impacto*: Facilitó la estructuración pedagógica del informe y la selección de métricas (tasa de éxito, mediana logarítmica, evaluaciones equivalentes y análisis de sensibilidad con puntos de quiebre).
+* **Primer Prompt**:
+
+  *“Necesito tomar la API de Geoapify y realizar requests automáticas para obtener los datos de la matriz”*
+
+  *Impacto*: Permitió estructurar un esquema de datos modular que separó las métricas numéricas de costo y tiempo de la geometría y de los segmentos identificados con `toll=True`. Esto facilitó la construcción y lectura de las matrices de adyacencia (47 × 47), organizando la información necesaria para el problema del viajante sin depender de APIs de pago para la obtención de los datos viales.
+
+* **Segundo Prompt**:
+
+  *“Ayúdame a realizar la documentación de los GIF y la comparación de los algoritmos de optimización.”*
+
+  *Impacto*: Facilitó la organización de la documentación de las animaciones GIF y la estructuración de la comparación de los algoritmos de optimización. Además, contribuyó a identificar y organizar métricas de evaluación como la tasa de éxito, la mediana logarítmica, las evaluaciones equivalentes y el análisis de sensibilidad mediante puntos de quiebre. Los resultados y las conclusiones finales se contrastaron con las tablas y los archivos experimentales del proyecto.
 
 ---
 
 # CACERÍA DE LA ALUCINACIÓN
 
-Durante el desarrollo del proyecto se auditó cada salida generada con asistencia de inteligencia artificial y se documentaron cuatro hallazgos genuinos en tres categorías (**Código**, **Datos del mundo real** y **Conceptos / Resultados**), junto con las verificaciones sistemáticas aplicadas sobre el conjunto del trabajo.
+Durante el desarrollo del proyecto se utilizaron herramientas de inteligencia artificial como apoyo para la programación, la consulta de datos y la redacción del análisis. Sin embargo, sus respuestas no se aceptaron automáticamente: se contrastaron con el código, los resultados experimentales y las fuentes oficiales.
 
-### Hallazgo 1 — Rutas de archivos asumidas con `Pathlib` (Categoría: Código)
-1. **Prompt utilizado (literal):** *“Si mi archivo se llama rutas_costes.csv y está en una subcarpeta, ¿cómo lo hago para leerlo desde Python en el proyecto?”*
-2. **Parte relevante de la respuesta de la IA:** Propuso cargar la matriz mediante una ruta fija inventada (`Path("/datos/rutas_costes.csv")`) sin anclaje al módulo en ejecución.
-3. **Cómo se sospechó del error:** Al revisar la estructura real del repositorio y ejecutar el script desde distintos directorios de trabajo, la carga falló con `FileNotFoundError`.
-4. **Evidencia que lo demuestra:** La matriz oficial del TSP reside en `parte_2/datos_rutas/rutas_costes.csv` (y su espejo en `parte_2/Optimizacion_Combinatoria/Base_de_Datos/rutas_costes.csv`), no en `/datos/`.
-5. **Corrección aplicada:** Se implementó resolución dinámica de rutas anclada a la ubicación real del archivo fuente mediante `Path(__file__).resolve().parent` en `parte_2/costes_comunes.py`.
-6. **Lección aprendida:** Nunca aceptar rutas de disco generadas por un modelo sin comprobar el árbol real de directorios del repositorio y probar la ejecución desde la raíz del proyecto.
+Se documentan cinco hallazgos relacionados con errores de código, datos del mundo real y resultados experimentales. Cada caso se revisó identificando la respuesta problemática, las señales que generaron sospecha, la evidencia que permitió comprobar el error, la corrección aplicada y la lección aprendida.
 
-### Hallazgo 2 — Coordenadas geográficas inventadas para OSRM (Categoría: Datos del mundo real)
-1. **Prompt utilizado (literal):** *“¿Cómo hago para conseguir una matriz con los datos usando geofabrik?”*
-2. **Parte relevante de la respuesta de la IA:** Generó un diccionario en Python con pares `(latitud, longitud)` supuestamente correspondientes a capitales españolas para consultar un servidor OSRM (Luxen & Vetter, 2011).
-3. **Cómo se sospechó del error:** Al inspeccionar los valores numéricos de varias capitales peninsulares se detectaron desplazamientos geográficos incompatibles con la posición real de las ciudades en la península ibérica.
-4. **Evidencia que lo demuestra:** Al contrastar con el Nomenclátor Geográfico de Municipios y Entidades de Población del Instituto Geográfico Nacional (IGN, 2026) y con la geocodificación de Geoapify (2026), los valores sugeridos no coincidían con los centros urbanos reales.
-5. **Corrección aplicada:** Se descartó el diccionario generado y se consolidó `parte_2/datos_rutas/ciudades.csv` con coordenadas validadas frente al IGN (2026) y Geoapify (2026).
-6. **Lección aprendida:** Todo dato geográfico propuesto en código por un modelo de lenguaje debe contrastarse con una fuente cartográfica primaria y validarse visualmente sobre el mapa antes de calcular distancias.
+### Hallazgo 1 — Ruta de archivo incorrecta propuesta con Pathlib (Categoría: Código)
 
-### Hallazgo 3 — Peajes obsoletos en `AP-2` y tramos sin valorar en `0,00 €` (Categoría: Datos del mundo real / Conceptos)
-1. **Prompt utilizado (literal):** *“Implementemos la opción A y usemos la api de tollguru para obtener los datos de peaje”*
-2. **Parte relevante de la respuesta de la IA:** Recomendó usar TollGuru como fuente directa de peajes y, en una primera integración sin tarifas externas, sugirió dejar en `0,00 €` provisional los arcos marcados como posibles peajes sin tarifa asignada.
-3. **Cómo se sospechó del error:** Una prueba local frente a TollGuru (`tollguru_prueba_3.json`, documentada en `parte_2/datos_rutas/fuentes.csv`) cobraba **13,45 €** en un trayecto `A-2`/`AP-2` pese a que esa autopista es gratuita desde 2021; a su vez, los arcos marcados con tarifa provisional `0,00 €` producían artificialmente una ruta óptima sin ningún gasto en peajes.
-4. **Evidencia que lo demuestra:** El inventario oficial del Ministerio de Transportes y Movilidad Sostenible (MITMA, 2026) confirma la reversión gratuita de la `AP-2` (Zaragoza–El Vendrell) en septiembre de 2021 y de la `AP-68` en La Rioja y Aragón el 11 de noviembre de 2026, mientras que los boletines tarifarios vigentes (España. Ministerio de la Presidencia, Justicia y Relaciones con las Cortes, 2025; Autopistas, 2026; Aucalsa, 2026; Aulesa, 2026; Audasa, 2026; Audenasa, 2026; Bidegi e Interbiak, 2026) acreditan el cobro efectivo en vías como `AP-6`, `AP-66`, `AP-9`, `AP-8`, `AP-15` y `AP-51`.
-5. **Corrección aplicada:** Se construyó un extractor reproducible (`parte_2/datos_rutas/scripts_preparacion/extraer_peajes_rutas.py`) sobre los detalles `route_details,tolls` de Geoapify (2026) con respaldo OSRM (Luxen & Vetter, 2011) y se cruzó cada segmento contra `parte_2/datos_rutas/tabla_peajes_2026.csv`, obteniendo **872 arcos con peaje valorado** y **1.290 sin peaje** (`parte_2/datos_rutas/metadata_costes.json`), con un peaje real en la ruta base de **16,28 €** (**Tabla 9**).
-6. **Lección aprendida:** En infraestructura regulada (peajes, impuestos y salarios), los servicios comerciales agregados pueden estar desactualizados y un `0,00 €` por ausencia de dato dista de ser un dato verificado; es indispensable auditar contra la fuente oficial vigente y exigir cobertura completa de arcos.
+1. **Prompt utilizado (literal):**
 
-### Hallazgo 4 — Estadísticas de convergencia ficticias en el análisis comparativo (Categoría: Conceptos / Resultados)
-1. **Prompt utilizado (literal):** *“Ayúdame a comparar los cuatro algoritmos de optimización según sus resultados...”*
-2. **Parte relevante de la respuesta de la IA:** Redactó un párrafo de síntesis afirmando literalmente que *“PSO obtuvo una tasa de éxito del 86,67 % en Rastrigin, mientras que la evolución diferencial alcanzó el 96,67 % en Rosenbrock”*.
-3. **Cómo se sospechó del error:** Al contrastar la redacción frente a la salida tabular de las 30 corridas independientes de cada escenario, las tasas de éxito y el comportamiento conocido de Evolución Diferencial en el valle de Rosenbrock 3D no concordaban con la afirmación.
-4. **Evidencia que lo demuestra:** La tabla comparativa de la primera fase experimental (generada a partir de `parte_1/comparacion_y_gifs_parte1.py` con 30 corridas independientes antes de la unificación presupuestaria) registraba que **PSO en Rastrigin 3D alcanzó 28/30 éxitos (93,33%)**, **DE en Rastrigin 3D alcanzó 29/30 (96,67%)** y **DE en Rosenbrock 3D alcanzó 8/30 (26,67%)**; posteriormente, al igualar el presupuesto de todos los métodos a $15.000\ E_{\text{equiv}}$ (**Tablas 3 y 4**), DE alcanzó **30/30 (100,0%)** en los cuatro escenarios.
-5. **Corrección aplicada:** Se descartó el párrafo generado y se redactó el análisis comparativo de la Sección 1.6 directamente a partir de las cifras verificadas en las **Tablas 3 y 4**.
-6. **Lección aprendida:** Toda cifra numérica, porcentaje o comparación redactada por un asistente de IA debe cotejarse línea por línea contra las tablas y archivos experimentales generados por el código.
+   *“Si mi archivo se llama rutas_costes.csv y está en una subcarpeta, ¿cómo lo hago para leerlo desde Python en el proyecto?”*
 
-### Verificación sistemática adicional
-En cumplimiento del criterio de calidad documental (reportando verificaciones reales en lugar de fabricar un quinto hallazgo), se ejecutaron además tres auditorías completas sobre el proyecto:
-* **Verificación bibliográfica (28 referencias APA 7.ª ed.):** Se comprobó que cada artículo, libro, normativa estatal y concesionaria citada en el cuerpo del texto y en las fuentes de tablas existe, cuenta con año, autoría, identificador DOI o enlace oficial verificable y mantiene correspondencia exacta con la bibliografía final.
-* **Verificación analítica de derivadas y Hessianas (Parte 1):** Se comprobó que $f(\mathbf{x}^*) = 0$ y $\nabla f(\mathbf{x}^*) = \mathbf{0}$ en el mínimo global de Rosenbrock y Rastrigin (`parte_1/comparacion_y_gifs_parte1.py`), así como los valores propios $\lambda_{\min}, \lambda_{\max}$ y números de condición $\kappa$ reportados en la **Tabla 1** y las cotas de estabilidad $\alpha < 2/\lambda_{\max}$ de la Sección 1.2.
-* **Verificación topológica y de costos (Parte 2):** Se auditó la integridad del grafo dirigido de 47 capitales ($47 \times 46 = 2.162$ arcos) en `parte_2/validacion.py` y `parte_2/datos_rutas/metadata_costes.json`, confirmando la asimetría real, la descomposición aditiva exacta $Z(\pi) = hT(\pi) + P(\pi) + \kappa D(\pi)$ y la consistencia entre las salidas JSON/CSV de `parte_2/resultados/` y las **Tablas 8, 9, 10 y 11**.
+2. **Parte relevante de la respuesta de la IA:**
+
+   La IA propuso cargar la matriz mediante una ruta fija:
+
+   `Path("/datos/rutas_costes.csv")`
+
+   Esta propuesta no tenía en cuenta la estructura real del repositorio ni la ubicación del módulo desde el cual se ejecutaba el código.
+
+3. **Cómo se sospechó del error:**
+
+   Al revisar la organización de las carpetas y ejecutar el script desde diferentes directorios de trabajo, se observó que la ruta propuesta no correspondía a la ubicación real del archivo. Además, la ejecución produjo un error `FileNotFoundError`, lo que indicó que Python no estaba encontrando el archivo en la dirección sugerida.
+
+4. **Evidencia que demuestra el error:**
+
+   El archivo de costos del problema del viajante se encuentra en:
+
+   - `parte_2/datos_rutas/rutas_costes.csv`
+   - `parte_2/Optimizacion_Combinatoria/Base_de_Datos/rutas_costes.csv`
+
+   No existe en la ubicación `/datos/rutas_costes.csv` propuesta por la IA.
+
+5. **Corrección aplicada:**
+
+   Se implementó una resolución dinámica de rutas, anclada a la ubicación del archivo fuente mediante `Path(__file__).resolve().parent`, en `parte_2/costes_comunes.py`.
+
+6. **Lección aprendida:**
+
+   Las rutas de archivos sugeridas por una IA deben comprobarse contra la estructura real del proyecto. Para evitar errores de ejecución, es necesario probar el código desde distintos directorios de trabajo y utilizar rutas relativas a la ubicación del módulo cuando corresponda.
+
+---
+
+### Hallazgo 2 — Coordenadas geográficas incorrectas para consultar OSRM (Categoría: Datos del mundo real)
+
+1. **Prompt utilizado (literal):**
+
+   *“¿Cómo hago para conseguir una matriz con los datos usando geofabrik?”*
+
+2. **Parte relevante de la respuesta de la IA:**
+
+   La IA generó un diccionario de Python con pares de coordenadas (latitud, longitud), presentándolos como ubicaciones correspondientes a capitales españolas para realizar consultas a un servidor OSRM.
+
+3. **Cómo se sospechó del error:**
+
+   Al revisar los valores numéricos de varias capitales, se observaron posiciones geográficas que no correspondían con la ubicación real de las ciudades en la península ibérica. Esto generó dudas sobre la confiabilidad del conjunto de coordenadas, ya que cualquier error en ellas podía afectar directamente las distancias y rutas calculadas.
+
+4. **Evidencia que demuestra el error:**
+
+   Se contrastaron las coordenadas sugeridas con el Nomenclátor Geográfico de Municipios y Entidades de Población del Instituto Geográfico Nacional (IGN, 2026) y con la geocodificación de Geoapify (2026). Los valores generados por la IA no coincidían con los centros urbanos reales.
+
+5. **Corrección aplicada:**
+
+   Se descartó el diccionario generado y se consolidó el archivo `parte_2/datos_rutas/ciudades.csv` con coordenadas contrastadas frente al IGN (2026) y Geoapify (2026).
+
+6. **Lección aprendida:**
+
+   Los datos geográficos generados por una IA no deben utilizarse directamente para calcular rutas o distancias. Es necesario contrastarlos con fuentes cartográficas confiables y verificar su ubicación antes de incorporarlos al modelo.
+
+---
+
+### Hallazgo 3 — Asignación de un peaje inexistente en la AP-2 (Categoría: Datos del mundo real)
+
+1. **Prompt utilizado (literal):**
+
+   *“Implementemos la opción A y usemos la api de tollguru para obtener los datos de peaje”*
+
+2. **Parte relevante de la respuesta de la IA:**
+
+   La IA recomendó utilizar TollGuru como fuente directa de información sobre los peajes. Durante las pruebas, el servicio proporcionó un valor de cobro para un trayecto por la A-2/AP-2 que no correspondía con la situación vigente de esa vía.
+
+3. **Cómo se sospechó del error:**
+
+   Se realizó una prueba local frente a TollGuru, registrada en el archivo `tollguru_prueba_3.json`. Al revisar el resultado, se observó que el servicio asignaba un cobro de 13,45 € a un trayecto por la A-2/AP-2. El valor generó sospechas porque se tenía conocimiento de que la AP-2 había sido liberada de peaje.
+
+4. **Evidencia que demuestra el error:**
+
+   El inventario oficial del Ministerio de Transportes y Movilidad Sostenible (MITMA, 2026) confirma que la AP-2 fue liberada de peaje en septiembre de 2021. Por tanto, el cobro de 13,45 € devuelto para ese trayecto no representaba la situación vigente de la vía.
+
+5. **Corrección aplicada:**
+
+   Se dejó de considerar la respuesta de TollGuru como una fuente suficiente para determinar los costos de peaje. Se contrastó la información con fuentes oficiales y se incorporó un proceso de extracción y validación de tarifas mediante Geoapify y la tabla de peajes del proyecto.
+
+6. **Lección aprendida:**
+
+   Las respuestas de servicios externos y las recomendaciones de una IA pueden contener información desactualizada. Los costos asociados a infraestructuras y tarifas deben verificarse con fuentes oficiales vigentes antes de utilizarlos en un modelo de optimización.
+
+---
+
+### Hallazgo 4 — Asignación de cero euros a tramos sin tarifa verificada (Categoría: Conceptos / Modelado)
+
+1. **Prompt utilizado (literal):**
+
+   *“Implementemos la opción A y usemos la api de tollguru para obtener los datos de peaje”*
+
+2. **Parte relevante de la respuesta de la IA:**
+
+   Durante una integración inicial sin tarifas externas, la IA sugirió dejar provisionalmente en 0,00 € los arcos identificados como posibles peajes que no tenían una tarifa asignada.
+
+3. **Cómo se sospechó del error:**
+
+   Al revisar la lógica de construcción de los costos, se identificó que asignar automáticamente un valor de cero euros a un tramo sin tarifa confirmada podía alterar el resultado del problema del viajante. El algoritmo podía interpretar como gratuito un segmento cuyo costo simplemente no había sido obtenido o verificado.
+
+4. **Evidencia que demuestra el error:**
+
+   La revisión de los datos de peajes mostró que era necesario diferenciar los tramos realmente libres de peaje de aquellos cuyo costo todavía no estaba disponible. La ausencia de una tarifa confirmada no demostraba que el tramo fuera gratuito.
+
+   El resultado final de la extracción quedó registrado en `parte_2/datos_rutas/metadata_costes.json`, con 872 arcos con peaje valorado y 1.290 sin peaje. La ruta base presentó un costo de peajes de 16,28 €, reportado en la Tabla 9.
+
+5. **Corrección aplicada:**
+
+   Se construyó el extractor reproducible `parte_2/datos_rutas/scripts_preparacion/extraer_peajes_rutas.py`, utilizando los detalles `route_details,tolls` de Geoapify (2026), con respaldo de OSRM (Luxen & Vetter, 2011). Los segmentos se cruzaron con `parte_2/datos_rutas/tabla_peajes_2026.csv` y se registraron los resultados en `parte_2/datos_rutas/metadata_costes.json`.
+
+6. **Lección aprendida:**
+
+   En los modelos de optimización, un dato desconocido no debe confundirse con un valor igual a cero. Es necesario distinguir entre un costo realmente nulo y un costo pendiente de verificación, porque esa diferencia puede modificar las rutas seleccionadas por el algoritmo.
+
+---
+
+### Hallazgo 5 — Estadísticas de convergencia incorrectas en la comparación de algoritmos (Categoría: Conceptos / Resultados)
+
+1. **Prompt utilizado (literal):**
+
+   *“Ayúdame a comparar los cuatro algoritmos de optimización según sus resultados...”*
+
+2. **Parte relevante de la respuesta de la IA:**
+
+   La IA redactó un párrafo de síntesis afirmando que:
+
+   *“PSO obtuvo una tasa de éxito del 86,67 % en Rastrigin, mientras que la evolución diferencial alcanzó el 96,67 % en Rosenbrock”.*
+
+3. **Cómo se sospechó del error:**
+
+   Al revisar la redacción junto con las tablas de las 30 corridas independientes de cada escenario, se encontraron diferencias entre los porcentajes afirmados por la IA y los resultados registrados. También se observó que la conclusión sobre Evolución Diferencial en Rosenbrock no coincidía con los resultados experimentales.
+
+4. **Evidencia que demuestra el error:**
+
+   La tabla comparativa de la primera fase experimental, generada a partir de `parte_1/comparacion_y_gifs_parte1.py`, registraba:
+
+   - PSO en Rastrigin 3D: 28/30 éxitos (93,33 %).
+   - DE en Rastrigin 3D: 29/30 éxitos (96,67 %).
+   - DE en Rosenbrock 3D: 8/30 éxitos (26,67 %).
+
+   Posteriormente, al igualar el presupuesto a 15.000 evaluaciones equivalentes, DE alcanzó 30/30 éxitos (100,0 %) en los cuatro escenarios, como se presenta en las Tablas 3 y 4.
+
+5. **Corrección aplicada:**
+
+   Se descartó el párrafo generado por la IA y se redactó el análisis comparativo de la Sección 1.6 directamente a partir de las cifras verificadas en las Tablas 3 y 4.
+
+6. **Lección aprendida:**
+
+   Las cifras, porcentajes y conclusiones redactadas por una IA deben cotejarse con los resultados generados por el código. La comparación entre algoritmos debe realizarse bajo el mismo presupuesto computacional y utilizando las métricas experimentales correctas.
+
+---
+
+## Verificaciones adicionales realizadas
+
+Además de los cinco hallazgos anteriores, se realizaron verificaciones complementarias para comprobar la consistencia matemática, bibliográfica y computacional del proyecto.
+
+### Verificación 1 — Bibliografía
+
+- **Qué se verificó:** La existencia y consistencia de las 28 referencias bibliográficas en formato APA 7.ª edición.
+- **Cómo se realizó:** Se revisaron los artículos, libros, normas y fuentes de concesionarias citadas en el texto y en las tablas.
+- **Evidencia y resultado:** Se comprobó que las referencias incluyeran autoría, año, DOI o enlace oficial verificable y que correspondieran con la bibliografía final.
+- **Lección aprendida:** Las referencias bibliográficas generadas o sugeridas por una IA deben comprobarse individualmente; no basta con que tengan una apariencia académica correcta.
+
+### Verificación 2 — Derivadas y Hessianas de la Parte 1
+
+- **Qué se verificó:** Los valores de las funciones y sus gradientes en los mínimos globales de Rosenbrock y Rastrigin, así como los valores propios, números de condición y cotas de estabilidad reportados.
+- **Cómo se realizó:** Se contrastaron los cálculos con el código `parte_1/comparacion_y_gifs_parte1.py` y con los resultados de la Tabla 1 y la Sección 1.2.
+- **Evidencia y resultado:** Se comprobó que en los mínimos globales se cumpliera $f(\mathbf{x}^*)=0$ y $\nabla f(\mathbf{x}^*)=\mathbf{0}$, y se revisaron los valores de $\lambda_{\min}$, $\lambda_{\max}$, $\kappa$ y las cotas de estabilidad.
+- **Lección aprendida:** Las expresiones matemáticas y sus valores numéricos deben verificarse mediante cálculo independiente o código, especialmente cuando se utilizan para justificar el comportamiento de los algoritmos.
+
+### Verificación 3 — Grafo y costos de la Parte 2
+
+- **Qué se verificó:** La integridad del grafo dirigido de 47 capitales, la cantidad de arcos, la asimetría de los costos y la consistencia de la función objetivo.
+- **Cómo se realizó:** Se revisaron `parte_2/validacion.py`, `parte_2/datos_rutas/metadata_costes.json` y los archivos de resultados JSON/CSV.
+- **Evidencia y resultado:** Se comprobó la existencia de $47 \times 46 = 2.162$ arcos dirigidos, la descomposición del costo $Z(\pi)=hT(\pi)+P(\pi)+\kappa D(\pi)$ y la correspondencia de los resultados con las Tablas 8, 9, 10 y 11.
+- **Lección aprendida:** Los resultados finales deben poder reconstruirse a partir de los datos y del código. La validación automática ayuda a detectar inconsistencias antes de presentar conclusiones.
+
+---
+
+## Conclusión de la cacería
+
+La revisión permitió documentar cinco hallazgos relacionados con errores detectados durante el uso de herramientas de inteligencia artificial y servicios externos. Estos se identificaron mediante pruebas de ejecución, revisión de la estructura del proyecto, contraste con fuentes oficiales y verificación de resultados experimentales.
+
+Cada hallazgo permitió reconocer que las respuestas generadas por inteligencia artificial no deben incorporarse directamente al proyecto sin una revisión previa. Las rutas de archivos, las coordenadas geográficas, las tarifas, los valores utilizados en los modelos y las conclusiones estadísticas deben comprobarse mediante evidencia reproducible.
+
+Las verificaciones adicionales permitieron comprobar aspectos matemáticos, bibliográficos y computacionales del proyecto, fortaleciendo la trazabilidad y la confiabilidad de los resultados.
 
 ---
 
